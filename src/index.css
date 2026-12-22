@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-hand: "Caveat", cursive;
+  --color-cream: #f8f7f2;
+  --color-paper: #ffffff;
+  --color-navy: #0f1e3d;
+  --color-ink: #172033;
+  --color-cobalt: #2456e6;
+  --color-cobalt-hover: #1d47c4;
+  --color-marigold: #ffb020;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f8f7f2;
+    color: #172033;
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-hand {
+    font-family: var(--font-hand);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Faint student notebook ruled lines (used strictly in The Problem section) */
+.notebook-paper {
+  background-color: #ffffff;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 35px,
+    rgba(15, 30, 61, 0.07) 35px,
+    rgba(15, 30, 61, 0.07) 36px
+  );
+  background-position: 0 10px;
+}
+
+/* Marigold highlighter stroke sitting cleanly behind navy/ink text */
+.highlighter-mark {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+  padding-inline: 0.08em;
+  margin-inline: -0.04em;
+}
+
+.highlighter-mark::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.06em;
+  height: 0.36em;
+  background-color: #ffb020;
+  z-index: -1;
+  border-radius: 2px;
+  transform: rotate(-0.6deg) scaleX(1);
+  transform-origin: left center;
+}
+
+/* Hide native scrollbar on horizontal swipe strip while preserving swipe & keyboard scroll */
+.swipe-strip {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 30, 61, 0.25) transparent;
+}
+
+.swipe-strip::-webkit-scrollbar {
+  height: 6px;
+}
+
+.swipe-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.swipe-strip::-webkit-scrollbar-thumb {
+  background-color: rgba(15, 30, 61, 0.25);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes highlightSwipe {
+    0% {
+      transform: rotate(-0.6deg) scaleX(0);
+    }
+    100% {
+      transform: rotate(-0.6deg) scaleX(1);
+    }
+  }
+
+  .highlighter-mark::before {
+    animation: highlightSwipe 560ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hero-stack-reduced {
+    transition: opacity 180ms ease !important;
+  }
+}

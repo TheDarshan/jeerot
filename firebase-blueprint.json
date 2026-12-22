@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "A pre-launch waitlist signup keyed by the SHA-256 hex digest of the normalized email address to prevent duplicates.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase student email address.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "targetYear": {
+          "type": "string",
+          "description": "Target JEE exam year.",
+          "enum": ["2026", "2027", "2028", "2029"]
+        },
+        "consent": {
+          "type": "boolean",
+          "description": "Explicit opt-in consent to receive launch updates."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of waitlist registration."
+        },
+        "source": {
+          "type": "string",
+          "description": "Submission source identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["email", "targetYear", "consent", "createdAt"]
+    },
+    "TeaserVideo": {
+      "title": "TeaserVideo",
+      "description": "A curated vertical 9:16 teaser video linked from YouTube.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short teaser video headline.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "description": "JEE subject category.",
+          "enum": ["Physics", "Chemistry", "Maths"]
+        },
+        "topic": {
+          "type": "string",
+          "description": "Specific chapter or concept topic.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Original YouTube video or Shorts URL.",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://(www\\.|m\\.)?(youtube\\.com|youtu\\.be)/.+$"
+        },
+        "youtubeId": {
+          "type": "string",
+          "description": "Extracted 11-character YouTube video ID.",
+          "minLength": 11,
+          "maxLength": 11,
+          "pattern": "^[a-zA-Z0-9_\\-]{11}$"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the admin who created the teaser.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "title",
+        "subject",
+        "topic",
+        "youtubeUrl",
+        "youtubeId",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed administrator allowlist record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/waitlist/{emailKey}": {
+      "schema": { "$ref": "#/entities/WaitlistEntry" },
+      "description": "Waitlist entries keyed by SHA-256 hex digest of lowercase email. Public create-only (duplicates denied via update denial); admin-only read/list/delete."
+    },
+    "/teasers/{teaserId}": {
+      "schema": { "$ref": "#/entities/TeaserVideo" },
+      "description": "Publicly readable JEE teaser videos managed strictly by admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Locked admin role lookup collection (never client-writable)."
+    }
+  }
+}

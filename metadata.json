@@ -1,0 +1,6 @@
+{
+  "name": "JEEROT",
+  "description": "Short animated JEE concept videos built to hold your attention. Rot your screen time, not your rank.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,164 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Helpers ----------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailKey(id) {
+      return id is string
+        && id.size() == 64
+        && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'bansaldarshan07@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---------- Validation Blueprints ----------
+
+    function isValidWaitlistEntry(data) {
+      return data.keys().hasAll(['email', 'targetYear', 'consent', 'createdAt'])
+        && data.keys().hasOnly(['email', 'targetYear', 'consent', 'createdAt', 'source'])
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 254
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.targetYear is string
+        && data.targetYear in ['2026', '2027', '2028', '2029']
+        && data.consent is bool
+        && data.consent == true
+        && data.createdAt is timestamp
+        && data.createdAt == request.time
+        && (!('source' in data) || (
+          data.source is string
+          && data.source.size() >= 1
+          && data.source.size() <= 64
+          && data.source.matches('^[a-zA-Z0-9_\\-]+$')
+        ));
+    }
+
+    function isValidTeaser(data) {
+      return data.keys().hasAll([
+          'title',
+          'subject',
+          'topic',
+          'youtubeUrl',
+          'youtubeId',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'subject',
+          'topic',
+          'youtubeUrl',
+          'youtubeId',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 120
+        && data.subject is string
+        && data.subject in ['Physics', 'Chemistry', 'Maths']
+        && data.topic is string
+        && data.topic.size() >= 2
+        && data.topic.size() <= 80
+        && data.youtubeUrl is string
+        && data.youtubeUrl.size() >= 10
+        && data.youtubeUrl.size() <= 300
+        && data.youtubeUrl.matches('^https://(www\\.|m\\.)?(youtube\\.com|youtu\\.be)/.+$')
+        && data.youtubeId is string
+        && data.youtubeId.size() == 11
+        && data.youtubeId.matches('^[a-zA-Z0-9_\\-]{11}$')
+        && data.createdBy is string
+        && data.createdBy.size() >= 1
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Collections ----------
+
+    // Waitlist: public create-only (keyed by SHA-256 hex digest of lowercase email).
+    // Duplicate submissions hit `update`, which is always denied.
+    // Reading, listing, and deleting are strictly restricted to the verified admin.
+    match /waitlist/{emailKey} {
+      allow get: if isVerifiedUser() && isValidEmailKey(emailKey) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isValidEmailKey(emailKey)
+        && isValidWaitlistEntry(incoming());
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidEmailKey(emailKey) && isAdmin();
+    }
+
+    // Teasers: publicly viewable vertical short videos; admin-only create/update/delete.
+    match /teasers/{teaserId} {
+      allow get: if isValidId(teaserId);
+      allow list: if resource.data.subject in ['Physics', 'Chemistry', 'Maths'];
+      allow create: if isVerifiedUser()
+        && isValidId(teaserId)
+        && isValidTeaser(incoming())
+        && isAdmin()
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidTeaser(incoming())
+        && isVerifiedUser()
+        && isValidId(teaserId)
+        && isAdmin()
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'subject',
+          'topic',
+          'youtubeUrl',
+          'youtubeId',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(teaserId) && isAdmin();
+    }
+
+    // Admins lookup collection: fully locked to client access.
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+  }
+}
